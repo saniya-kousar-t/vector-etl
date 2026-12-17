@@ -9,7 +9,7 @@ def extract_pdf(path: Path) -> str:
 
 
 def extract_csv(path: Path) -> str:
-    df = pd.read_csv(path).fillna("")
+    df = pd.read_csv(path, dtype=str).fillna("")
     lines = []
     for _, row in df.iterrows():
         # skip cells that are blank so the text stays clean
