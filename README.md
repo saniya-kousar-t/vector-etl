@@ -1,4 +1,5 @@
 # Vector ETL Pipeline
+**Full project report:** [docs/PROJECT_REPORT.pdf](docs/PROJECT_REPORT.pdf)
 
 An automated pipeline that extracts messy, multi-format client documents (PDF, CSV,
 Markdown), splits them into semantic chunks, preserves metadata (department, access
