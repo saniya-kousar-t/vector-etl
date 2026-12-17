@@ -1,0 +1,26 @@
+invoice_id,vendor,amount,status,date
+INV-2000,BlueSky,12000,paid,2024-07-04
+INV-2001,BlueSky,230000,overdue,2024-01-24
+INV-2002,,8800,paid,2024-07-03
+INV-2003,BlueSky,8800,overdue,2024-04-23
+INV-2004,Acme Ltd,12000,pending,2024-05-03
+INV-2005,Zenith Corp,12000,Paid,2024-05-15
+INV-2006,BlueSky,45000,overdue,2024-06-07
+INV-2007,BlueSky,12000,pending,2024-09-24
+INV-2008,Zenith Corp,45000,Paid,2024-07-09
+INV-2009,Zenith Corp,230000,paid,2024-04-27
+INV-2010,Acme Ltd,230000,Paid,2024-05-03
+INV-2011,Zenith Corp,8800,overdue,2024-04-21
+INV-2012,,,Paid,2024-03-09
+INV-2013,Zenith Corp,45000,overdue,2024-07-19
+INV-2014,,230000,pending,2024-03-17
+INV-2015,,12000,paid,2024-02-05
+INV-2016,Zenith Corp,,paid,2024-07-13
+INV-2017,,8800,overdue,2024-09-28
+INV-2018,Acme Ltd,12000,overdue,2024-06-04
+INV-2019,BlueSky,,pending,2024-08-01
+INV-2020,BlueSky,8800,pending,2024-09-04
+INV-2021,BlueSky,8800,pending,2024-03-12
+INV-2022,Zenith Corp,8800,paid,2024-06-16
+INV-2023,Acme Ltd,12000,overdue,2024-05-08
+INV-2024,Acme Ltd,45000,paid,2024-02-24

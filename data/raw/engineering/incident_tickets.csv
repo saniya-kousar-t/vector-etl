@@ -1,0 +1,21 @@
+ticket_id,title,severity,state
+T-500,Slow API,SEV1,closed
+T-501,,SEV1,open
+T-502,,SEV1,open
+T-503,Slow API,SEV2,closed
+T-504,Memory leak,sev2,open
+T-505,Memory leak,SEV1,open
+T-506,Memory leak,SEV1,closed
+T-507,Disk full,sev2,closed
+T-508,Memory leak,sev2,open
+T-509,Slow API,SEV3,open
+T-510,Login fails,SEV1,
+T-511,Disk full,SEV1,open
+T-512,,sev2,
+T-513,,SEV2,open
+T-514,,SEV1,open
+T-515,Login fails,SEV1,
+T-516,Slow API,sev2,open
+T-517,,SEV2,
+T-518,,SEV1,
+T-519,Login fails,sev2,

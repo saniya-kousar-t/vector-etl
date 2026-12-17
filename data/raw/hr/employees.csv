@@ -1,0 +1,11 @@
+emp_id,name,department,join_date,monthly_salary
+E100,Asha,HR,2019-03-01,
+E101,Ravi,Finance,2021-07-15,72000
+E102,Meera,HR,2019-03-01,N/A
+E103,Imran,engineering ,2019-03-01,55000
+E104,Priya,HR,2021-07-15,72000
+E105,Karan,,2019-03-01,N/A
+E106,Sana,Finance,2023-01-10,72000
+E107,Dev,engineering ,,55000
+E108,Nisha,Finance,2023-01-10,
+E109,Arjun,Engineering,2021-07-15,72000

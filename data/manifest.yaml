@@ -1,0 +1,84 @@
+engineering/architecture.md:
+  access_tier: 2
+  date: '2024-04-18'
+  department: engineering
+engineering/coding_standards.md:
+  access_tier: 1
+  date: '2023-05-02'
+  department: engineering
+engineering/deployment_guide.pdf:
+  access_tier: 1
+  date: '2024-05-30'
+  department: engineering
+engineering/incident_runbook.md:
+  access_tier: 2
+  date: '2024-02-20'
+  department: engineering
+engineering/incident_tickets.csv:
+  access_tier: 2
+  date: '2024-08-25'
+  department: engineering
+engineering/oncall_guide.md:
+  access_tier: 2
+  date: '2024-09-01'
+  department: engineering
+engineering/security_policy.pdf:
+  access_tier: 2
+  date: '2024-01-25'
+  department: engineering
+finance/audit_notes.md:
+  access_tier: 3
+  date: '2024-08-12'
+  department: finance
+finance/budget_2024.md:
+  access_tier: 3
+  date: '2024-01-05'
+  department: finance
+finance/expense_claims.csv:
+  access_tier: 2
+  date: '2024-07-30'
+  department: finance
+finance/expense_policy.md:
+  access_tier: 2
+  date: '2023-07-01'
+  department: finance
+finance/q3_invoices.csv:
+  access_tier: 3
+  date: '2024-10-15'
+  department: finance
+finance/tax_guidelines.md:
+  access_tier: 2
+  date: '2023-11-20'
+  department: finance
+finance/vendor_contract.pdf:
+  access_tier: 3
+  date: '2024-03-15'
+  department: finance
+hr/code_of_conduct.md:
+  access_tier: 1
+  date: '2022-09-15'
+  department: hr
+hr/employee_handbook.pdf:
+  access_tier: 1
+  date: '2023-02-01'
+  department: hr
+hr/employees.csv:
+  access_tier: 3
+  date: '2024-05-01'
+  department: hr
+hr/leave_policy.md:
+  access_tier: 1
+  date: '2023-04-01'
+  department: hr
+hr/onboarding.md:
+  access_tier: 1
+  date: '2024-01-10'
+  department: hr
+hr/remote_work.md:
+  access_tier: 2
+  date: '2024-06-20'
+  department: hr
+hr/salary_bands.md:
+  access_tier: 3
+  date: '2024-03-01'
+  department: hr
