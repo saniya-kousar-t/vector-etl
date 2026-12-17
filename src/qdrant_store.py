@@ -6,7 +6,17 @@ from qdrant_client.models import (
     Filter, FieldCondition, MatchValue, Range,
 )
 
-_clients = {}   # local mode allows only one client per folder, so reuse it
+_clients = {}
+
+import atexit
+
+@atexit.register
+def _close_all():
+    for c in _clients.values():
+        try:
+            c.close()
+        except Exception:
+            pass   # local mode allows only one client per folder, so reuse it
 
 
 def _client(path):
