@@ -1,36 +1,68 @@
 # Vector ETL Pipeline
 
-Automated ingestion pipeline that extracts messy multi-format client documents
-(PDF, CSV, Markdown), chunks them semantically, preserves metadata, and indexes
-them into ChromaDB with a cosine similarity index. Supports metadata-filtered
-search (department, access tier, date) and batch-ingestion benchmarking.
+An automated pipeline that extracts messy, multi-format client documents (PDF, CSV,
+Markdown), splits them into semantic chunks, preserves metadata (department, access
+tier, date), and indexes them into ChromaDB with a cosine similarity index.
+It supports metadata-filtered search (a simple access-control demo) and includes
+batch-ingestion benchmarks and a chunking-strategy evaluation.
+
+## Features
+
+- **Multi-format extraction:** PDF (`pypdf`), CSV (`pandas`) and Markdown/text
+- **Semantic chunking:** splits where the topic changes, not at a fixed character count
+- **Metadata preservation:** every chunk keeps `source`, `department`, `access_tier`, `date`, `file_type`
+- **ChromaDB with a cosine (HNSW) index**, persisted to disk
+- **Batched, idempotent ingestion:** re-running never creates duplicates
+- **Metadata-filtered search:** a tier-1 user can never retrieve tier-3 documents
+- **Benchmarks:** ingestion speed by batch size, and query latency
+- **Tests and evaluation:** pytest suite and a semantic vs fixed chunking comparison
 
 ## Architecture
 
 ```
-files (PDF/CSV/MD) -> extract text -> semantic chunking + metadata
-        -> embeddings (all-MiniLM-L6-v2) -> ChromaDB (cosine, HNSW)
-        -> filtered search -> benchmark
+files (PDF / CSV / MD)
+   -> extract text
+   -> semantic chunking + metadata
+   -> embeddings (all-MiniLM-L6-v2, 384 dimensions)
+   -> ChromaDB (cosine, HNSW)
+   -> filtered similarity search
+   -> benchmark / evaluation
 ```
 
-| Module | Role |
-|---|---|
-| `src/extractors.py` | Format-specific text extraction |
-| `src/chunker.py` | Semantic chunking (plus fixed-size baseline) |
-| `src/metadata.py` | Manifest-driven metadata with fallbacks |
-| `src/store.py` | ChromaDB collection with cosine index |
-| `src/ingest.py` | Batched, idempotent ingestion |
-| `src/query.py` | Similarity search with metadata filters |
-| `src/benchmark.py` | Ingestion and query benchmarks |
+## Project structure
+
+```
+.
+├── data/
+│   ├── raw/{hr,finance,engineering}/   # generated sample documents
+│   └── manifest.yaml                   # department, access tier, date per file
+├── notebooks/01_pipeline.ipynb         # driver notebook
+├── src/
+│   ├── extractors.py                   # format-specific text extraction
+│   ├── chunker.py                      # semantic chunking + fixed-size baseline
+│   ├── metadata.py                     # manifest-driven metadata with fallbacks
+│   ├── store.py                        # ChromaDB collection with cosine index
+│   ├── ingest.py                       # batched, idempotent ingestion
+│   ├── query.py                        # similarity search with metadata filters
+│   ├── benchmark.py                    # ingestion and query benchmarks
+│   └── evaluate.py                     # chunking strategy evaluation
+├── tests/test_pipeline.py
+├── generate_data.py                    # creates the sample dataset
+├── requirements.txt
+└── README.md
+```
 
 ## Setup
 
 ```bash
 python -m venv .venv
-.venv\Scripts\activate        # Mac/Linux: source .venv/bin/activate
+.venv\Scripts\activate          # Mac/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python generate_data.py       # creates 21 sample documents + manifest
+python generate_data.py         # creates 21 sample files + manifest
 ```
+
+The first run downloads the embedding model (about 90 MB), so it needs internet once.
+No GPU is required.
 
 ## Usage
 
@@ -41,29 +73,46 @@ from src.query import search, show
 
 col = get_collection(reset=True)
 print(ingest(collection=col))
+# {'files': 21, 'chunks': 45, 'skipped': 0, ...}
 
-# a tier-1 user can never retrieve tier-3 documents
-show(search("what is the salary range?", max_tier=1, collection=col))
+# no filter
+show(search("what is the salary range for engineers?", k=3, collection=col))
+
+# a tier-1 user cannot retrieve tier-2 or tier-3 documents
+show(search("what is the salary range for engineers?", max_tier=1, k=3, collection=col))
+
+# combine filters: department, maximum tier, and date (YYYYMMDD)
+show(search("which vendor invoices are overdue?",
+            department="finance", after=20240101, k=3, collection=col))
 ```
 
-Run the tests with `python -m pytest -v`.
+Run the tests:
+
+```bash
+python -m pytest -v
+```
 
 ## How it works
 
-**Semantic chunking.** Sentences are embedded, and a new chunk starts when the
-cosine similarity between adjacent sentences falls below a threshold (0.45),
-with a minimum and maximum chunk size. Fixed-size chunking cut words in half
-(`Matern|ity`), while semantic chunks end on sentence boundaries.
+**Extraction.** Each format has its own reader. CSV rows become readable lines such as
+`invoice_id: INV-2000 | vendor: BlueSky | amount: 12000`, and blank cells are dropped.
+Files that fail to read are skipped and counted, so one bad file never stops a run.
 
-**Metadata.** Every chunk carries `source`, `department`, `access_tier`, `date`
-and `file_type`. Dates are stored as integers (20240220) so range filters work.
+**Semantic chunking.** Sentences are embedded, and a new chunk starts when the cosine
+similarity between adjacent sentences falls below a threshold (0.45), subject to
+minimum and maximum chunk sizes. A fixed-size baseline cut the word "Maternity" into
+`Matern|ity`, while semantic chunks end on sentence boundaries.
 
-**Idempotent ingestion.** Chunk IDs are content hashes and writes use `upsert`,
-so re-running never duplicates data (45 chunks after one run and after two).
+**Metadata.** Each chunk inherits its file's metadata from `manifest.yaml`, with
+fallbacks (folder name, modified date, lowest tier) for files missing from it. Dates are
+stored as integers (e.g. 20240220) so ChromaDB range filters work.
 
-**Access control.** Filtering happens inside the vector query. A tier-1 query
-for salary data returned only tier-1 documents, and `salary_bands.md` (tier 3)
-disappeared from the results.
+**Idempotent ingestion.** Chunk IDs are content hashes and writes use `upsert`, so
+re-running does not duplicate data (45 chunks after the first run and after the second).
+
+**Access control.** Filters are applied inside the vector query. For a salary question,
+an unfiltered search returned `hr/salary_bands.md` (tier 3) first. With `max_tier=1`
+it was excluded, and only tier-1 documents came back.
 
 ## Benchmark
 
@@ -76,14 +125,48 @@ Dataset: 420 files (21 sample files x 20 copies), 900 chunks, CPU only.
 | 128 | 48.06 | 18.7 |
 | 256 | 49.85 | 18.1 |
 
-Query latency (top-5, 50 queries): p50 12.3 ms, p95 16.8 ms.
+Query latency (top-5, 50 queries, 900 chunks): **p50 12.3 ms, p95 16.8 ms**.
 
-**Finding:** smaller batches were fastest on CPU. End-to-end throughput is
-dominated by sentence-level embedding inside the semantic chunker, not by
-database writes.
+**Finding:** smaller batches were fastest on CPU, the opposite of the usual
+expectation. Likely causes: end-to-end time is dominated by sentence-level embedding
+inside the semantic chunker (which uses its own fixed internal batch size), larger
+batches give no benefit on a CPU, and the runs were executed in ascending order, so
+laptop heat may have contributed. Running the batch sizes in reverse order would
+separate the batch effect from heat.
+
+## Chunking evaluation
+
+10 questions with known answers, scored by whether the top-1 retrieved chunk contains
+the answer text (`answer@1`). Same embedding model and index for every run.
+
+| Method | Chunks | Avg chars | answer@1 |
+|---|---|---|---|
+| semantic (threshold 0.45) | 45 | 253 | 0.9 |
+| fixed 300 | 47 | 243 | 1.0 |
+| fixed 150 | 85 | 134 | 1.0 |
+| fixed 100 | 124 | 92 | 0.9 |
+
+Semantic chunking at higher k: answer@3 = 1.0, answer@5 = 1.0.
+
+**Finding:** no measurable advantage for semantic chunking on this corpus. The one
+semantic miss at top-1 ("What uptime does the vendor guarantee?") returned the correct
+file but a neighbouring chunk, because the opening chunk shares the word "vendor" with
+the question. The answer chunk was retrieved at top-3. Documents are short (about 500
+characters) and 10 questions are too few to separate methods (one question = 10
+points), so testing on long documents with a larger question set is the next step.
+
+## Limitations
+
+- The sample data is synthetic and small (21 files), so results show the pipeline works,
+  not how it scales.
+- Access control is enforced by metadata filters at query time. A production system
+  would also need authentication and per-user tier lookup.
+- The chunking evaluation is too small to rank methods.
 
 ## Future work
 
-- Qdrant backend behind a common store interface
-- Retrieval-quality evaluation: semantic vs fixed-size chunking
+- Qdrant backend behind a common store interface, compared in the benchmark
+- Chunking evaluation on long documents with a larger question set
+- Tuning the semantic threshold (for example 0.35 / 0.55 / 0.65)
 - Reranking and a FastAPI `/search` endpoint
+- CLI entry point and Docker image

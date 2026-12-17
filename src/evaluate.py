@@ -69,3 +69,35 @@ def compare(fixed_size=300, semantic_threshold=0.45):
         rows.append({"method": name, **info, **scores})
         all_misses[name] = misses
     return rows, all_misses
+
+import re
+
+# (question index) -> text that must appear in the top-k chunks
+ANSWERS = ["18 days", "26 weeks", "15000", "4 dependents", "1200",
+           "CFO", "99.9", "5 minutes", "12 characters", "Fridays"]
+
+
+def evaluate_answers(col, k=1):
+    """Stricter: does the retrieved chunk itself contain the answer text?"""
+    hits, misses = 0, []
+    for (question, _), answer in zip(QUESTIONS, ANSWERS):
+        res = search(question, k=k, collection=col)
+        text = re.sub(r"\s+", " ", " ".join(r["text"] for r in res))
+        if answer in text:
+            hits += 1
+        else:
+            misses.append((question, answer))
+    return round(hits / len(QUESTIONS), 2), misses
+
+
+def compare_strict(fixed_size=300, semantic_threshold=0.45, k=1):
+    rows = []
+    methods = {
+        "semantic": lambda t: semantic_chunks(t, MODEL, threshold=semantic_threshold),
+        f"fixed_{fixed_size}": lambda t: fixed_chunks(t, fixed_size),
+    }
+    for name, fn in methods.items():
+        col, info = build(f"eval_{name}", fn)
+        score, misses = evaluate_answers(col, k=k)
+        rows.append({"method": name, **info, f"answer@{k}": score, "misses": len(misses)})
+    return rows
