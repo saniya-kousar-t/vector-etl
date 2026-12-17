@@ -127,12 +127,13 @@ Dataset: 420 files (21 sample files x 20 copies), 900 chunks, CPU only.
 
 Query latency (top-5, 50 queries, 900 chunks): **p50 12.3 ms, p95 16.8 ms**.
 
-**Finding:** smaller batches were fastest on CPU, the opposite of the usual
-expectation. Likely causes: end-to-end time is dominated by sentence-level embedding
-inside the semantic chunker (which uses its own fixed internal batch size), larger
-batches give no benefit on a CPU, and the runs were executed in ascending order, so
-laptop heat may have contributed. Running the batch sizes in reverse order would
-separate the batch effect from heat.
+**Finding:** smaller batches were fastest on CPU, in both ascending and descending
+run order (batch 16 was fastest first and last), so the effect is not laptop heat.
+Likely cause: end-to-end time is dominated by sentence-level embedding inside the
+semantic chunker (fixed internal batch size), and larger batches give no CPU benefit.
+Absolute timings vary by a few seconds between runs, so only the ranking is reliable.
+
+Reverse-order run (256 -> 16): 55.62 s, 43.03 s, 38.83 s, 31.61 s.
 
 ## Chunking evaluation
 
@@ -148,12 +149,22 @@ the answer text (`answer@1`). Same embedding model and index for every run.
 
 Semantic chunking at higher k: answer@3 = 1.0, answer@5 = 1.0.
 
+### Threshold sweep (semantic chunking)
+
+| Threshold | Chunks | Avg chars | answer@1 |
+|---|---|---|---|
+| 0.35 | 43 | 264 | 1.0 |
+| 0.45 | 45 | 253 | 0.9 |
+| 0.55 | 46 | 247 | 0.9 |
+| 0.65 | 47 | 243 | 0.9 |
+
 **Finding:** no measurable advantage for semantic chunking on this corpus. The one
 semantic miss at top-1 ("What uptime does the vendor guarantee?") returned the correct
 file but a neighbouring chunk, because the opening chunk shares the word "vendor" with
-the question. The answer chunk was retrieved at top-3. Documents are short (about 500
-characters) and 10 questions are too few to separate methods (one question = 10
-points), so testing on long documents with a larger question set is the next step.
+the question. The answer chunk was retrieved at top-3. A lower threshold (0.35, fewer
+splits) fixed that miss, but with 10 questions this is a single-question difference, so
+it is a hint, not proof. Documents are short (about 500 characters), so testing on long
+documents with a larger question set is the next step.
 
 ## Limitations
 
@@ -167,6 +178,6 @@ points), so testing on long documents with a larger question set is the next ste
 
 - Qdrant backend behind a common store interface, compared in the benchmark
 - Chunking evaluation on long documents with a larger question set
-- Tuning the semantic threshold (for example 0.35 / 0.55 / 0.65)
 - Reranking and a FastAPI `/search` endpoint
 - CLI entry point and Docker image
+
